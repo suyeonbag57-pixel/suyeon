@@ -13,7 +13,15 @@
 
 import { SONGS } from '../src/data/songs'
 import { recommend } from '../src/services/recommend'
-import { MOODS, SITUATIONS, type Mood, type Situation } from '../src/types/song'
+import {
+  AGE_ERA,
+  AGE_GROUPS,
+  MOODS,
+  SITUATIONS,
+  type AgeGroup,
+  type Mood,
+  type Situation,
+} from '../src/types/song'
 
 let failed = 0
 
@@ -52,29 +60,39 @@ const pairs = new Set(SONGS.map((s) => `${s.artist}|${s.title}`))
 check('같은 곡이 두 번 들어있지 않다', pairs.size === SONGS.length)
 
 // 3. 모든 조합에서 결과가 나오는지
-console.log('\n[3] 기분 × 상황 조합')
+console.log('\n[3] 기분 × 상황 × 연령대 조합')
 const emptyCombos: string[] = []
 const dupArtistCombos: string[] = []
+const ages = [null, ...AGE_GROUPS] as readonly (AgeGroup | null)[]
+let comboTotal = 0
 
 for (const mood of MOODS as readonly Mood[]) {
   for (const situation of SITUATIONS as readonly Situation[]) {
-    for (const energy of [null, 1, 3, 5] as const) {
-      const result = recommend(SONGS, { mood, situation, energy }, { limit: 5, seed: 1 })
+    for (const age of ages) {
+      for (const energy of [null, 1, 5] as const) {
+        comboTotal++
+        const result = recommend(
+          SONGS,
+          { mood, situation, age, energy },
+          { limit: 5, seed: 1 },
+        )
 
-      if (result.length < 5) {
-        emptyCombos.push(`${mood}/${situation}/e${energy ?? '-'} → ${result.length}곡`)
-      }
+        const tag = `${mood}/${situation}/${age ?? '-'}/e${energy ?? '-'}`
+        if (result.length < 5) {
+          emptyCombos.push(`${tag} → ${result.length}곡`)
+        }
 
-      const artists = result.map((r) => r.song.artist)
-      if (new Set(artists).size !== artists.length) {
-        dupArtistCombos.push(`${mood}/${situation}/e${energy ?? '-'}`)
+        const artists = result.map((r) => r.song.artist)
+        if (new Set(artists).size !== artists.length) {
+          dupArtistCombos.push(tag)
+        }
       }
     }
   }
 }
 
 check(
-  `${MOODS.length * SITUATIONS.length * 4}가지 조합에서 모두 5곡이 나온다`,
+  `${comboTotal}가지 조합에서 모두 5곡이 나온다`,
   emptyCombos.length === 0,
   emptyCombos.slice(0, 5).join(' / '),
 )
@@ -84,6 +102,33 @@ check(
   dupArtistCombos.slice(0, 5).join(' / '),
 )
 
+// 연령대를 고르면 그 시대 곡이 실제로 앞에 오는가
+console.log('\n[3-1] 연령대별 시대 반영')
+for (const age of AGE_GROUPS) {
+  const era = AGE_ERA[age]
+  let inEra = 0
+  let total = 0
+  for (const mood of MOODS as readonly Mood[]) {
+    for (const situation of SITUATIONS as readonly Situation[]) {
+      const result = recommend(SONGS, { mood, situation, age, energy: null }, { limit: 5 })
+      for (const r of result) {
+        total++
+        if (r.song.year >= era.from && r.song.year <= era.to) inEra++
+      }
+    }
+  }
+  const pct = Math.round((inEra / total) * 100)
+  check(`${age} → 추천 곡의 ${pct}%가 ${era.from}~${era.to}년 곡이다`, pct >= 50)
+}
+
+// 연령대별로 곡이 몇 개나 있는지
+console.log('\n[3-2] 연령대별 곡 수')
+for (const age of AGE_GROUPS) {
+  const era = AGE_ERA[age]
+  const n = SONGS.filter((s) => s.year >= era.from && s.year <= era.to).length
+  check(`${age} 시대(${era.from}~${era.to}) 곡이 15곡 이상이다`, n >= 15, `${n}곡`)
+}
+
 // 4. 다시 추천했을 때 결과가 달라지는지
 console.log('\n[4] 다시 추천')
 let changedCount = 0
@@ -91,8 +136,8 @@ let comboCount = 0
 for (const mood of MOODS as readonly Mood[]) {
   for (const situation of SITUATIONS as readonly Situation[]) {
     comboCount++
-    const a = recommend(SONGS, { mood, situation, energy: null }, { seed: 1 })
-    const b = recommend(SONGS, { mood, situation, energy: null }, { seed: 2 })
+    const a = recommend(SONGS, { mood, situation, age: null, energy: null }, { seed: 1 })
+    const b = recommend(SONGS, { mood, situation, age: null, energy: null }, { seed: 2 })
     if (a.map((r) => r.song.id).join() !== b.map((r) => r.song.id).join()) changedCount++
   }
 }
