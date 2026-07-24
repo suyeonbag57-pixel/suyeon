@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check": "vite build --ssr scripts/checkData.ts --outDir .check-out --logLevel error && node .check-out/checkData.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.8",
