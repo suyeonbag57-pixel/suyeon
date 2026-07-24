@@ -35,6 +35,31 @@ export const SITUATIONS = [
 
 export type Situation = (typeof SITUATIONS)[number]
 
+export const AGE_GROUPS = ['10대', '20대', '30대', '40대', '50대 이상'] as const
+
+export type AgeGroup = (typeof AGE_GROUPS)[number]
+
+/**
+ * 연령대별로 "그 나이대가 많이 듣는 시대"를 정해둔다.
+ * 딱 잘라 거르는 게 아니라 추천 점수에 가산점으로만 쓰이므로,
+ * 범위 밖 곡도 조건이 잘 맞으면 추천될 수 있다.
+ */
+export const AGE_ERA: Record<AgeGroup, { from: number; to: number; label: string }> = {
+  '10대': { from: 2019, to: 2030, label: '요즘 나온 곡' },
+  '20대': { from: 2013, to: 2030, label: '2010년대 중반 이후 곡' },
+  '30대': { from: 2003, to: 2016, label: '2000년대~2010년대 초 곡' },
+  '40대': { from: 1992, to: 2006, label: '90년대~2000년대 초 곡' },
+  '50대 이상': { from: 1972, to: 1993, label: '70~90년대 초 곡' },
+}
+
+export const AGE_EMOJI: Record<AgeGroup, string> = {
+  '10대': '🎒',
+  '20대': '🎓',
+  '30대': '💼',
+  '40대': '🚗',
+  '50대 이상': '📻',
+}
+
 export type Country = 'KR' | 'JP' | 'US' | 'UK' | 'OTHER'
 
 /** 1 = 아주 잔잔, 5 = 아주 격렬 */
@@ -60,6 +85,8 @@ export interface Preference {
   situation: Situation
   /** 선호 에너지. null이면 상관없음 */
   energy: Energy | null
+  /** 연령대. null이면 시대를 따지지 않음 */
+  age: AgeGroup | null
 }
 
 /** 추천 결과 한 건 */
@@ -68,6 +95,7 @@ export interface Recommendation {
   score: number
   matchedMood: boolean
   matchedSituation: boolean
+  matchedEra: boolean
   /** 점수 근거를 사람이 읽을 수 있게 풀어 쓴 문장 */
   explanation: string
 }

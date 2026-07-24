@@ -1,3 +1,4 @@
+import { AGE_ERA } from '../types/song'
 import type {
   Energy,
   Mood,
@@ -53,9 +54,23 @@ const SCORE = {
   situationRelated: 14,
   /** 에너지 1칸 차이당 감점 */
   energyPenalty: 8,
-  /** 같은 밴드가 또 나올 때 감점 */
-  duplicateArtistPenalty: 30,
+  /** 고른 연령대의 시대에 들어가는 곡 */
+  eraExact: 30,
+  /** 시대 범위에서 5년 이내로 벗어난 곡 */
+  eraNear: 12,
+  /**
+   * 같은 밴드가 또 나올 때 감점.
+   * 다른 점수를 다 합쳐도 못 넘을 만큼 크게 줘서, 고를 밴드가 남아 있는 한
+   * 한 밴드의 곡이 결과에 두 번 나오지 않게 한다.
+   */
+  duplicateArtistPenalty: 200,
 } as const
+
+/** 시대 범위에서 몇 년 벗어났는지. 범위 안이면 0 */
+function yearsOutsideEra(year: number, from: number, to: number): number {
+  if (year >= from && year <= to) return 0
+  return year < from ? from - year : year - to
+}
 
 /** 곡 id와 seed로 만드는 작은 흔들림. 같은 seed면 항상 같은 값이라 결과가 재현된다. */
 function jitter(id: string, seed: number): number {
@@ -71,6 +86,7 @@ interface Scored {
   score: number
   matchedMood: boolean
   matchedSituation: boolean
+  matchedEra: boolean
 }
 
 function scoreSong(song: Song, pref: Preference, seed: number): Scored {
@@ -96,21 +112,40 @@ function scoreSong(song: Song, pref: Preference, seed: number): Scored {
     score -= Math.abs(song.energy - pref.energy) * SCORE.energyPenalty
   }
 
+  let matchedEra = false
+  if (pref.age !== null && song.year > 0) {
+    const era = AGE_ERA[pref.age]
+    const off = yearsOutsideEra(song.year, era.from, era.to)
+    if (off === 0) {
+      score += SCORE.eraExact
+      matchedEra = true
+    } else if (off <= 5) {
+      score += SCORE.eraNear
+    }
+  }
+
   // 순위가 매번 똑같이 굳지 않도록 아주 작은 흔들림을 더한다
   score += jitter(song.id, seed) * 6
 
-  return { song, score, matchedMood, matchedSituation }
+  return { song, score, matchedMood, matchedSituation, matchedEra }
 }
 
 function buildExplanation(s: Scored, pref: Preference): string {
+  // "요즘 나온 곡", "70~90년대 초 곡" 처럼 연령대에 맞춘 시대 표현을 앞에 붙인다
+  const era =
+    s.matchedEra && pref.age !== null ? `${AGE_ERA[pref.age].label}이고, ` : ''
+
   if (s.matchedMood && s.matchedSituation) {
-    return `'${pref.mood}'과 '${pref.situation}' 둘 다 딱 맞는 곡이에요.`
+    return `${era}'${pref.mood}'과 '${pref.situation}' 둘 다 딱 맞는 곡이에요.`
   }
   if (s.matchedMood) {
-    return `'${pref.mood}'한 기분에 어울리는 곡이에요.`
+    return `${era}'${pref.mood}'한 기분에 어울리는 곡이에요.`
   }
   if (s.matchedSituation) {
-    return `'${pref.situation}'에 자주 어울리는 곡이에요.`
+    return `${era}'${pref.situation}'에 자주 어울리는 곡이에요.`
+  }
+  if (s.matchedEra && pref.age !== null) {
+    return `${AGE_ERA[pref.age].label} 중에 결이 비슷해서 골랐어요.`
   }
   return `고른 기분과 비슷한 결의 곡이라 골랐어요.`
 }
@@ -168,15 +203,17 @@ export function recommend(
     score: Math.round(s.score),
     matchedMood: s.matchedMood,
     matchedSituation: s.matchedSituation,
+    matchedEra: s.matchedEra,
     explanation: buildExplanation(s, pref),
   }))
 }
 
 /** 결과 화면 상단에 쓸 한 줄 요약 */
 export function summarize(pref: Preference, count: number): string {
-  const energyPart =
-    pref.energy !== null ? `, 에너지 ${'●'.repeat(pref.energy)}` : ''
-  return `${pref.mood} · ${pref.situation}${energyPart} — ${count}곡을 골랐어요`
+  const parts: string[] = [pref.mood, pref.situation]
+  if (pref.age !== null) parts.push(pref.age)
+  if (pref.energy !== null) parts.push(`에너지 ${'●'.repeat(pref.energy)}`)
+  return `${parts.join(' · ')} — ${count}곡을 골랐어요`
 }
 
 export type { Energy }
