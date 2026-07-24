@@ -5,7 +5,7 @@ import { HomePage } from './pages/HomePage'
 import { ResultPage } from './pages/ResultPage'
 import { recommend } from './services/recommend'
 import { loadSongs, type SongSource } from './services/songService'
-import type { Energy, Mood, Situation, Song } from './types/song'
+import type { AgeGroup, Energy, Mood, Situation, Song } from './types/song'
 import './App.css'
 
 type Step = 'home' | 'result'
@@ -20,6 +20,7 @@ export default function App() {
   const [step, setStep] = useState<Step>('home')
   const [mood, setMood] = useState<Mood | null>(null)
   const [situation, setSituation] = useState<Situation | null>(null)
+  const [age, setAge] = useState<AgeGroup | null>(null)
   const [energy, setEnergy] = useState<Energy | null>(null)
   const [seed, setSeed] = useState(1)
 
@@ -44,8 +45,8 @@ export default function App() {
   }, [])
 
   const preference = useMemo(
-    () => (mood && situation ? { mood, situation, energy } : null),
-    [mood, situation, energy],
+    () => (mood && situation ? { mood, situation, age, energy } : null),
+    [mood, situation, age, energy],
   )
 
   const recommendations = useMemo(
@@ -96,9 +97,11 @@ export default function App() {
           <HomePage
             mood={mood}
             situation={situation}
+            age={age}
             energy={energy}
             onMoodChange={setMood}
             onSituationChange={setSituation}
+            onAgeChange={setAge}
             onEnergyChange={setEnergy}
             onSubmit={handleSubmit}
           />

@@ -2,6 +2,7 @@ import { SongCard } from '../components/SongCard'
 import { StateMessage } from '../components/StateMessage'
 import { summarize } from '../services/recommend'
 import {
+  AGE_EMOJI,
   MOOD_EMOJI,
   SITUATION_EMOJI,
   type Preference,
@@ -50,6 +51,12 @@ export function ResultPage({
             <span aria-hidden="true">{SITUATION_EMOJI[preference.situation]}</span>
             {preference.situation}
           </span>
+          {preference.age !== null && (
+            <span className="chip chip--static">
+              <span aria-hidden="true">{AGE_EMOJI[preference.age]}</span>
+              {preference.age}
+            </span>
+          )}
         </div>
         <p className="result-head__summary">
           {summarize(preference, recommendations.length)}

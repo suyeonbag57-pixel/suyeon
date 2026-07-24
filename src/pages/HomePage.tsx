@@ -1,10 +1,14 @@
 import { ChipGroup } from '../components/ChipGroup'
 import { EnergyPicker } from '../components/EnergyPicker'
 import {
+  AGE_EMOJI,
+  AGE_ERA,
+  AGE_GROUPS,
   MOODS,
   MOOD_EMOJI,
   SITUATIONS,
   SITUATION_EMOJI,
+  type AgeGroup,
   type Energy,
   type Mood,
   type Situation,
@@ -13,9 +17,11 @@ import {
 interface HomePageProps {
   mood: Mood | null
   situation: Situation | null
+  age: AgeGroup | null
   energy: Energy | null
   onMoodChange: (mood: Mood) => void
   onSituationChange: (situation: Situation) => void
+  onAgeChange: (age: AgeGroup | null) => void
   onEnergyChange: (energy: Energy | null) => void
   onSubmit: () => void
 }
@@ -23,9 +29,11 @@ interface HomePageProps {
 export function HomePage({
   mood,
   situation,
+  age,
   energy,
   onMoodChange,
   onSituationChange,
+  onAgeChange,
   onEnergyChange,
   onSubmit,
 }: HomePageProps) {
@@ -34,9 +42,7 @@ export function HomePage({
   return (
     <div className="page">
       <section className="intro">
-        <h2 className="intro__title">
-          지금 기분이 어때요?
-        </h2>
+        <h2 className="intro__title">지금 기분이 어때요?</h2>
         <p className="intro__desc">
           기분과 상황을 고르면 어울리는 밴드 노래를 찾아드려요.
         </p>
@@ -47,7 +53,7 @@ export function HomePage({
         options={MOODS}
         emoji={MOOD_EMOJI}
         selected={mood}
-        onSelect={onMoodChange}
+        onSelect={(value) => value && onMoodChange(value)}
       />
 
       <ChipGroup
@@ -55,8 +61,23 @@ export function HomePage({
         options={SITUATIONS}
         emoji={SITUATION_EMOJI}
         selected={situation}
-        onSelect={onSituationChange}
+        onSelect={(value) => value && onSituationChange(value)}
       />
+
+      <div>
+        <ChipGroup
+          label="연령대"
+          hint="고르면 그 시대 노래를 먼저 보여줘요"
+          options={AGE_GROUPS}
+          emoji={AGE_EMOJI}
+          selected={age}
+          onSelect={onAgeChange}
+          allowNone
+        />
+        {age !== null && (
+          <p className="chip-group__note">주로 {AGE_ERA[age].label}을 골라드려요.</p>
+        )}
+      </div>
 
       <EnergyPicker selected={energy} onSelect={onEnergyChange} />
 

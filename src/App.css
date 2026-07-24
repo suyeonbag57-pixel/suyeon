@@ -131,6 +131,12 @@
   gap: 8px;
 }
 
+.chip-group__note {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #c4b5fd;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -332,6 +338,15 @@
 
 .song-card__energy-dim {
   opacity: 0.35;
+}
+
+/* 고른 연령대의 시대에 들어가는 곡이면 연도를 강조한다 */
+.song-card__year--hit {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: #d8b4fe;
+  font-weight: 700;
 }
 
 .song-card__reason {

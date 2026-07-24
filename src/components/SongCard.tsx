@@ -13,7 +13,8 @@ function youtubeSearchUrl(title: string, artist: string): string {
 }
 
 export function SongCard({ recommendation, rank }: SongCardProps) {
-  const { song, explanation, matchedMood, matchedSituation } = recommendation
+  const { song, explanation, matchedMood, matchedSituation, matchedEra } =
+    recommendation
 
   return (
     <article className="song-card">
@@ -26,7 +27,11 @@ export function SongCard({ recommendation, rank }: SongCardProps) {
         <p className="song-card__artist">{song.artist}</p>
 
         <p className="song-card__meta">
-          {song.year > 0 && <span>{song.year}</span>}
+          {song.year > 0 && (
+            <span className={matchedEra ? 'song-card__year--hit' : undefined}>
+              {song.year}
+            </span>
+          )}
           <span>{COUNTRY_LABEL[song.country]}</span>
           {song.genre && <span>{song.genre}</span>}
           <span title={ENERGY_LABEL[song.energy]}>
