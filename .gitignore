@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.check-out
 *.local
 
 # 환경변수 (API 키와 Supabase 키는 GitHub에 올리지 않는다)
