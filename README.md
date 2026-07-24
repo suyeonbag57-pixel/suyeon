@@ -5,6 +5,11 @@
 
 로그인 없이 바로 쓸 수 있고, 모바일과 PC 모두에서 동작합니다.
 
+## 👉 https://suyeonbag57-pixel.github.io/suyeon/
+
+`main` 브랜치에 병합될 때마다 GitHub Actions가 자동으로 빌드해서 배포합니다.
+배포 전에 `npm run check`가 돌기 때문에, 곡 데이터나 추천 로직이 깨지면 배포가 멈춥니다.
+
 ---
 
 ## 실행 방법
@@ -118,6 +123,30 @@ src/
 - 커밋 메시지: `feat:`, `fix:`, `style:`, `docs:` 로 시작하고 무엇을 했는지 적습니다.
 - 같은 파일을 동시에 수정하지 않습니다. 작업 시작 전 팀 채팅방에 담당 파일을 알립니다.
 - `src/App.tsx`는 프로젝트 리더가 관리합니다.
+
+---
+
+## 배포
+
+현재 **GitHub Pages**로 배포되어 있습니다. `main`에 병합하면 자동으로 반영됩니다.
+
+### Vercel도 붙이려면
+
+수업 규정 스택에는 Vercel이 들어 있습니다. Vercel은 GitHub 계정으로 로그인해야 해서
+아래 단계는 직접 하셔야 합니다.
+
+1. https://vercel.com 에서 **Continue with GitHub**로 로그인
+2. **Add New… → Project** → `suyeonbag57-pixel/suyeon` 저장소 **Import**
+3. 설정은 그대로 두고 **Deploy**
+   - Framework Preset: `Vite` (자동 인식됨)
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+4. Supabase를 붙였다면 **Settings → Environment Variables**에 아래 두 개를 등록
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+
+`vite.config.ts`의 `base`는 `GITHUB_PAGES` 환경변수가 있을 때만 `/suyeon/`이 되므로,
+Vercel에서는 자동으로 루트(`/`)로 빌드됩니다. 따로 손댈 것이 없습니다.
 
 ---
 
